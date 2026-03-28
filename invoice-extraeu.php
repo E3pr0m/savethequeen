@@ -233,19 +233,21 @@
      clausole di esonero IVA, condizioni di vendita, ecc.)
      ============================================================ -->
 
-<div class="extraeu-notes" style="margin-top: 20px; font-size: 10pt; line-height: 1.6;">
+<div class="extraeu-notes" style="margin-top: 30px; font-size: 10pt; line-height: 2;">
 
-    <!-- TESTO 1: Esempio — Dichiarazione doganale (da sostituire col testo definitivo del cliente) -->
-    <!--
-    <p><strong>Customs Declaration:</strong> The goods described in this invoice are of Italian origin and are exported in accordance with applicable customs regulations.</p>
-    -->
+    <p style="font-weight: bold; text-transform: uppercase; margin-bottom: 16px;">
+        THE EXPORTER OF THE PRODUCTS COVERED BY THIS DOCUMENT DECLARES THAT, EXCEPT WHERE OTHERWISE CLEARLY INDICATED, THESE PRODUCTS AREN'T OF ITALIAN PREFERENTIAL ORIGIN.
+    </p>
 
-    <!-- TESTO 2: Esempio — Esonero IVA (da sostituire col testo definitivo del cliente) -->
-    <!--
-    <p><strong>VAT Exemption:</strong> This invoice is exempt from VAT pursuant to Art. 8 D.P.R. 633/72 – Export outside the European Union.</p>
-    -->
+    <p>
+        DATA &nbsp;………………………………………………. 
+        &nbsp;&nbsp;&nbsp;&nbsp;
+        N°. TRACKING &nbsp;………………………………………………………………………………………………….
+    </p>
 
-    <!-- TESTO 3: aggiungere altri blocchi secondo le indicazioni del cliente -->
+    <p style="margin-top: 8px;">
+        MARCO FANTINI SRL, VIA DEL PARADISO 118E &nbsp; 50013 CAMPI BISENZIO (FI)
+    </p>
 
 </div>
 
