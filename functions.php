@@ -118,7 +118,7 @@ function wpo_wcpdf_custom_styles ( $document_type, $document ) {
     <?php
 }
 
-<?php
+
 // ============================================================
 // ROUTING TEMPLATE FATTURA EXTRA-UE | Edit by GiuliaP.
 // ============================================================
@@ -161,4 +161,4 @@ function woodmart_extraeu_invoice_template( $template_path, $document_type, $doc
 // ============================================================
  
 
-?>
+
