@@ -118,6 +118,47 @@ function wpo_wcpdf_custom_styles ( $document_type, $document ) {
     <?php
 }
 
-
+<?php
+// ============================================================
+// ROUTING TEMPLATE FATTURA EXTRA-UE | Edit by GiuliaP.
+// ============================================================
+ 
+function woodmart_get_eu_countries() {
+    return [
+        'AT','BE','BG','CY','CZ','DE','DK','EE','ES','FI',
+        'FR','GR','HR','HU','IE','IT','LT','LU','LV','MT',
+        'NL','PL','PT','RO','SE','SI','SK'
+    ];
+}
+ 
+add_filter( 'wpo_wcpdf_template_path', 'woodmart_extraeu_invoice_template', 10, 3 );
+function woodmart_extraeu_invoice_template( $template_path, $document_type, $document ) {
+ 
+    // Solo per le fatture
+    if ( $document_type !== 'invoice' ) {
+        return $template_path;
+    }
+ 
+    $order = $document->order;
+    if ( ! $order ) {
+        return $template_path;
+    }
+ 
+    $billing_country = $order->get_billing_country();
+ 
+    // Se il paese NON è nella lista UE → carica template extra-UE
+    if ( ! in_array( $billing_country, woodmart_get_eu_countries(), true ) ) {
+        $extraeu_template = WP_PLUGIN_DIR . '/woocommerce-pdf-invoices-packing-slips/templates/Simple/invoice-extraeu.php';
+        if ( file_exists( $extraeu_template ) ) {
+            return $extraeu_template;
+        }
+    }
+ 
+    return $template_path;
+}
+// ============================================================
+// FINE ROUTING TEMPLATE FATTURA EXTRA-UE
+// ============================================================
+ 
 
 ?>
