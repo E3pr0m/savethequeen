@@ -121,61 +121,30 @@
 			<tr class="<?php echo esc_html( $item['row_class'] ); ?>">
 				<td class="product">
 					<p class="item-name"><?php echo esc_html( $item['name'] ); ?></p>
-				
-				
-				
-				
-	
 
-
-
-
-				<?php do_action( 'wpo_wcpdf_before_item_meta', $this->get_type(), $item, $this->order ); ?>
+					<?php do_action( 'wpo_wcpdf_before_item_meta', $this->get_type(), $item, $this->order ); ?>
 					<div class="item-meta">
 						<?php if ( ! empty( $item['sku'] ) ) : ?>
 							<p class="sku"><span class="label"><?php $this->sku_title(); ?></span> <?php echo esc_attr( $item['sku'] ); ?></p>
 						<?php endif; ?>
 
-	<?php	
-// Aggiunta Composizione e resa equidistanta da Codice prod. e Taglia | edit by GiuliaP.
-    $product_id = $item['product_id'];
-    if ( $product_id ) {
-        $_product = wc_get_product( $product_id );
-        if ( $_product ) {
-            $composizione = $_product->get_attribute( 'composizione' );
-            if ( ! empty( $composizione ) ) {
-                // Usiamo la classe 'sku' per ereditare la stessa spaziatura degli altri campi
-                echo '<p class="sku"><span class="label">Composizione:</span> ' . esc_html( $composizione ) . '</p>';
-            }
-        }
-    }
-	// FINE AGGIUNTA COMPOSIZIONE UNIFORMATA
-    ?>
-
-<?php	
-// Aggiunto HS Code  e resa equidistanta da Codice prod. e Taglia | edit by GiuliaP.
-    $product_id = $item['product_id'];
-    if ( $product_id ) {
-        $_product = wc_get_product( $product_id );
-        if ( $_product ) {
-            $hs_code = $_product->get_attribute( 'hs-code' );
-            if ( ! empty( $hs_code ) ) {
-                // Usiamo la classe 'sku' per ereditare la stessa spaziatura degli altri campi
-                echo '<p class="sku"><span class="label">HS Code:</span> ' . esc_html( $hs_code ) . '</p>';
-            }
-        }
-    }
-	// FINE AGGIUNTA COMPOSIZIONE UNIFORMATA
-    ?>
-
-
-
-
-
-
-
-
-
+						<?php
+						// Aggiunta Composizione + HS Code — query singola per prodotto | edit by GiuliaP.
+						$product_id = $item['product_id'];
+						if ( $product_id ) {
+							$_product = wc_get_product( $product_id );
+							if ( $_product ) {
+								$composizione = $_product->get_attribute( 'composizione' );
+								if ( ! empty( $composizione ) ) {
+									echo '<p class="sku"><span class="label">Composizione:</span> ' . esc_html( $composizione ) . '</p>';
+								}
+								$hs_code = $_product->get_attribute( 'hs-code' );
+								if ( ! empty( $hs_code ) ) {
+									echo '<p class="sku"><span class="label">HS Code:</span> ' . esc_html( $hs_code ) . '</p>';
+								}
+							}
+						}
+						?>
 
 						<?php if ( ! empty( $item['weight'] ) ) : ?>
 							<p class="weight"><span class="label"><?php $this->weight_title(); ?></span> <?php echo esc_attr( $item['weight'] ); ?><?php echo esc_attr( get_option( 'woocommerce_weight_unit' ) ); ?></p>
@@ -217,40 +186,45 @@
 				<?php do_action( 'wpo_wcpdf_after_customer_notes', $this->get_type(), $this->order ); ?>
 			</td>
 			<td class="no-borders totals-cell">
-			<!--  Sistemazione del valore dell'IVA sotto Spedizione con la corretta formattazione | Edit by GiuliaP. -->
-			
-			<table class="totals">
-    			<tfoot>
-      			  <?php foreach ( $this->get_woocommerce_totals() as $key => $total ) : ?>
-            
-           		 <?php 
-            // 1. Stampiamo la riga corrente del totale (Subtotale, Spedizione, ecc.)
-            ?>
-            <tr class="<?php echo esc_attr( $key ); ?>">
-                <th class="description"><?php echo esc_html( $total['label'] ); ?></th>
-                <td class="price"><span class="totals-price"><?php echo esc_html( $total['value'] ); ?></span></td>
-            </tr>
+				<!-- Sistemazione del valore dell'IVA sotto Spedizione | Edit by GiuliaP. -->
+				<table class="totals">
+					<tfoot>
+						<?php foreach ( $this->get_woocommerce_totals() as $key => $total ) : ?>
+							<tr class="<?php echo esc_attr( $key ); ?>">
+								<th class="description"><?php echo esc_html( $total['label'] ); ?></th>
+								<td class="price"><span class="totals-price"><?php echo esc_html( $total['value'] ); ?></span></td>
+							</tr>
+							<?php if ( $key == 'shipping' ) :
+								/*
+								 * CALCOLO IVA ORIGINALE (WooCommerce) — commentato per workaround | Edit by GiuliaP.
+								 * Da ripristinare se WooCommerce risolve il problema di scorporo IVA sulla spedizione.
+								 *
+								 * $tax_amount = $this->order->get_total_tax();
+								 * if ( $tax_amount > 0 ) :
+								 *     echo '<tr class="tax-custom-row">';
+								 *     echo '<th class="description">IVA Inclusa</th>';
+								 *     echo '<td class="price"><span class="totals-price">' . wc_price( $tax_amount ) . '</span></td>';
+								 *     echo '</tr>';
+								 * endif;
+								 */
 
-            <?php 
-            // 2. Se abbiamo appena stampato la Spedizione, aggiungiamo MANUALMENTE l'IVA sotto
-            // Verifichiamo se l'ordine ha delle tasse per recuperare il valore
-            if ( $key == 'shipping' ) : 
-                $tax_amount = $this->order->get_total_tax();
-                if ( $tax_amount > 0 ) : ?>
-                    <tr class="tax-custom-row">
-                        <th class="description">IVA Inclusa</th>
-                        <td class="price"><span class="totals-price"><?php echo wc_price( $tax_amount ); ?></span></td>
-                    </tr>
-                <?php endif; 
-         		   endif; ?>
-
-      			  <?php endforeach; ?>
-   			 	</tfoot>
-			</table>
-			<!-- FINE Sistemazione del valore dell'IVA sotto Spedizione con la corretta formattazione | Edit by GiuliaP. -->
-
-
-</td>
+								// CALCOLO IVA ALTERNATIVO — scorporo manuale: totale carrello × 0,18033 | Edit by GiuliaP.
+								// Ragione: WooCommerce non scorpora correttamente l'IVA sulla spedizione.
+								// Formula: IVA = imponibile × (aliquota / (100 + aliquota)) → 22% → 22/122 ≈ 0,18033
+								$cart_total  = $this->order->get_total(); // totale ordine ivato (prodotti + spedizione)
+								$tax_amount  = $cart_total * 0.18033;
+								if ( $tax_amount > 0 ) : ?>
+									<tr class="tax-custom-row">
+										<th class="description">IVA Inclusa</th>
+										<td class="price"><span class="totals-price"><?php echo wc_price( $tax_amount ); ?></span></td>
+									</tr>
+								<?php endif;
+							endif; ?>
+						<?php endforeach; ?>
+					</tfoot>
+				</table>
+				<!-- FINE Sistemazione IVA | Edit by GiuliaP. -->
+			</td>
 		</tr>
 	</tbody>
 </table>
@@ -258,6 +232,210 @@
 <?php do_action( 'wpo_wcpdf_after_order_details', $this->get_type(), $this->order ); ?>
 
 <div class="bottom-spacer"></div>
+
+<?php
+// ============================================================
+// BLOCCO EXTRA-UE — visibile solo per paesi fuori dalla UE
+// Edit by GiuliaP.
+// ============================================================
+$eu_countries = [
+    'AT','BE','BG','CY','CZ','DE','DK','EE','ES','FI',
+    'FR','GR','HR','HU','IE','IT','LT','LU','LV','MT',
+    'NL','PL','PT','RO','SE','SI','SK'
+];
+$billing_country = $this->order->get_billing_country();
+$is_extraeu = ! in_array( $billing_country, $eu_countries, true );
+?>
+
+<?php if ( $is_extraeu ) : ?>
+
+<?php
+// Prepara i valori dinamici per la dichiarazione.
+$all_countries      = WC()->countries->get_countries();
+$dest_country_name  = isset( $all_countries[ $billing_country ] )
+                        ? $all_countries[ $billing_country ]
+                        : $billing_country;
+
+// Numero fattura proforma: usa il numero documento WPO se disponibile, altrimenti numero ordine WC.
+$proforma_number = '';
+if ( method_exists( $this, 'get_number' ) && $this->get_number() ) {
+    $proforma_number = (string) $this->get_number();
+} else {
+    $proforma_number = $this->order->get_order_number();
+}
+
+// Data ordine formattata.
+$order_date_formatted = $this->order->get_date_created()
+                        ? $this->order->get_date_created()->date_i18n( 'd/m/Y' )
+                        : '';
+
+// Dati del destinatario (chi ha fatto l'ordine).
+$customer_first_name = $this->order->get_billing_first_name();
+$customer_last_name  = $this->order->get_billing_last_name();
+$customer_company    = $this->order->get_billing_company();
+$customer_address_1  = $this->order->get_billing_address_1();
+$customer_address_2  = $this->order->get_billing_address_2();
+$customer_city       = $this->order->get_billing_city();
+$customer_state      = $this->order->get_billing_state();
+$customer_postcode   = $this->order->get_billing_postcode();
+
+// Riga CAP + città (omessa se entrambi vuoti).
+$customer_city_line = trim( $customer_postcode . ' ' . $customer_city );
+
+// Path logo Save the Queen:
+// → carica il file in /wp-content/uploads/savethequeenlogo.png
+$logo_url = WP_CONTENT_URL . '/uploads/savethequeenlogo.png';
+?>
+
+<!-- ================================================================
+     Testo di dichiarazione doganale sull'invoice — resta sulla stessa
+     pagina della fattura. Edit by GiuliaP.
+     ================================================================ -->
+<div class="extraeu-notes" style="margin-top: 30px; font-size: 10pt; line-height: 1.3;">
+
+    <p style="font-weight: bold; text-transform: uppercase; margin-bottom: 14px;">
+        THE EXPORTER OF THE PRODUCTS COVERED BY THIS DOCUMENT DECLARES THAT, EXCEPT WHERE OTHERWISE CLEARLY INDICATED, THESE PRODUCTS ARE OF ITALIAN / U.E. PREFERENTIAL ORIGIN. EORI #IT03683030484
+    </p>
+
+    <p>
+        DATA &nbsp;………………………………………………. 
+        &nbsp;&nbsp;&nbsp;&nbsp;
+        N°. TRACKING &nbsp;…………………………………………………………
+    </p>
+
+    <p style="margin-top: 8px;">
+        MARCO FANTINI SRL, VIA DEL PARADISO 118E &nbsp; 50013 CAMPI BISENZIO (FI)
+    </p>
+
+</div>
+
+<!-- ================================================================
+     DICHIARAZIONE DI LIBERA ESPORTAZIONE — nuova pagina
+     Generata dinamicamente in PHP/HTML (sostituisce dichiarazione-extraeu.png)
+     Edit by GiuliaP.
+     ================================================================ -->
+<div style="page-break-before: always; font-family: Arial, sans-serif; font-size: 9pt; line-height: 1.4; color: #000;">
+
+    <!-- INTESTAZIONE: indirizzo azienda | logo -->
+    <table width="100%" style="border-collapse: collapse; margin-bottom: 8px;">
+        <tr>
+            <td width="60%" style="vertical-align: top; padding: 0;">
+                <p style="font-size: 11pt; font-weight: bold; margin: 0 0 2px 0;">MARCO FANTINI S.R.L.</p>
+                <p style="margin: 0 0 1px 0;">Via del Paradiso, 118/e - 50013 Campi Bisenzio (FI)</p>
+                <p style="margin: 0 0 1px 0;">Tel. +39.055.8958201 - Fax uff. comm.le +39.055.8952813</p>
+                <p style="margin: 0 0 1px 0;">Fax uff. amm.vo +39.055.8953790</p>
+                <p style="margin: 0 0 4px 0;">E-mail: info@marcofantini.com</p>
+                <p style="font-size: 8pt; margin: 0 0 1px 0;">COD. FISC.-PARTITA I.V.A.-REG. IMP. FIRENZE 03683030484</p>
+                <p style="font-size: 8pt; margin: 0;">R.E.A. FI 381081 - Capitale Sociale &euro; 100.000,00 interamente versato</p>
+            </td>
+            <td width="40%" style="vertical-align: top; text-align: right; padding: 0;">
+                <!-- Logo Save the Queen
+                     File: /wp-content/uploads/savethequeenlogo.png
+                     Width fissa in mm obbligatoria per mPDF (no percentuali). -->
+                <img src="<?php echo esc_url( $logo_url ); ?>" style="width:70mm; height:auto;" alt="Save the Queen" />
+            </td>
+        </tr>
+    </table>
+
+    <hr style="border: none; border-top: 1px solid #000; margin: 6px 0 10px 0;" />
+
+    <!-- TITOLO -->
+    <p style="text-align: center; font-weight: bold; text-decoration: underline; font-size: 10pt; margin: 0 0 14px 0;">
+        OGGETTO: DICHIARAZIONE DI LIBERA ESPORTAZIONE
+    </p>
+
+    <!-- CORPO DICHIARAZIONE -->
+    <p style="margin: 0 0 10px 0;">
+        Consapevoli di assumere ogni conseguente responsabilit&agrave;, siamo a dichiararvi che tutto il materiale esportato con
+        ns. fattura proforma n&deg;
+        <strong><?php echo esc_html( $proforma_number ); ?></strong>
+        del <strong><?php echo esc_html( $order_date_formatted ); ?></strong>
+        con destinazione:
+    </p>
+    <p style="margin: 0 0 10px 0; padding-left: 16px; line-height: 1.6;">
+        <?php echo esc_html( $customer_first_name . ' ' . $customer_last_name ); ?><br>
+        <?php if ( $customer_company ) : ?>
+            <?php echo esc_html( $customer_company ); ?><br>
+        <?php endif; ?>
+        <?php echo esc_html( $customer_address_1 ); ?><br>
+        <?php if ( $customer_address_2 ) : ?>
+            <?php echo esc_html( $customer_address_2 ); ?><br>
+        <?php endif; ?>
+        <?php if ( $customer_city_line ) : ?>
+            <?php echo esc_html( $customer_city_line ); ?><br>
+        <?php endif; ?>
+        <?php if ( $customer_state ) : ?>
+            <?php echo esc_html( $customer_state ); ?><br>
+        <?php endif; ?>
+        <?php echo esc_html( $dest_country_name ); ?>
+    </p>
+
+    <p style="margin: 0 0 10px 0;">Non &egrave; vincolato a licenze di esportazione e quindi:</p>
+
+    <p style="margin: 0 0 10px 0; padding-left: 8px;">
+        - non rientra nell&rsquo;elenco dei beni come da regolamento (CEE) n&deg; 428/2009 del Consiglio del 05 maggio 2009,
+        che modifica e aggiorna il regolamento (CEE) n&deg; 1183/2007 che istituisce un regime comunitario di controllo
+        delle esportazioni di prodotti e tecnologie a duplice uso.(DUAL-USE) (Y901)
+    </p>
+
+    <p style="margin: 0 0 10px 0; padding-left: 8px;">
+        - non rientra nell&rsquo;elenco dei beni come da Regolamento(CEE) n&deg; 338/97 del Consiglio del 9 dicembre 1997,
+        relativo alla protezione di specie della flora e della fauna selvatiche mediante il controllo del loro commercio
+        (CONVENZIONE DI WASHINGTON &ndash; CITES) (Y900)
+    </p>
+
+    <p style="margin: 0 0 10px 0; padding-left: 8px;">
+        - non rientra nell&rsquo;elenco dei beni come da Regolamento (CEE) n&deg;1523/2007, pertanto non contiene
+        pelliccia di cane o di gatto (Y922)
+    </p>
+
+    <p style="margin: 0 0 10px 0; padding-left: 8px;">
+        - non rientra nell&rsquo;elenco dei beni come da Regolamento (CEE) n&deg; 3911/92 del Consiglio del 9 dicembre 1992,
+        relativo all&rsquo;esportazione dei beni culturali (Y903-Y905)
+    </p>
+
+    <p style="margin: 0 0 10px 0; padding-left: 8px;">
+        - non rientra nell&rsquo;elenco dei beni come da Regolamento (CEE) n&deg; 1236/2005 del Consiglio del 27 giugno 2005,
+        relativo al commercio di determinate merci che potrebbero essere utilizzate per la pena di morte, per la tortura
+        o per altri trattamenti o pene crudeli, inumani o degradanti (Y904-Y906-Y907-Y908)
+    </p>
+
+    <p style="margin: 0 0 10px 0; padding-left: 8px;">
+        - non rientra nell&rsquo;elenco dei beni come da Regolamento (CEE) n&deg; 0423/07 del Consiglio del 20 aprile 2007
+        per i prodotti e tecnologie ad uso militare concernenti le misure restrittive nei confronti dell&rsquo;Iran (Y911)
+    </p>
+
+    <p style="margin: 0 0 10px 0; padding-left: 8px;">
+        - non &egrave; soggetto alle disposizioni del Regolamento (CEE) n&deg; 689/2008 del Consiglio del 17 giugno 2008
+        sull&rsquo;esportazione di sostanze chimiche allegato I e V (Y916-Y917).
+    </p>
+
+    <p style="margin: 0 0 16px 0; padding-left: 8px;">
+        - non &egrave; soggetta alla presentazione di licenza di esportazione per sostanze che riducono lo strato di ozono
+        (sostanze controllate, sostanze nuove, prodotti e apparecchiature che dipendono da tali sostanze) come da
+        Regolamento CE 1005/2009 del Consiglio del 16/09/2009
+    </p>
+
+    <!-- PIE': data | firma -->
+    <table width="100%" style="border-collapse: collapse; margin-top: 20px;">
+        <tr>
+            <td width="40%" style="vertical-align: bottom; padding: 0;">
+                <p style="margin: 0;">data&hellip;&hellip;&hellip;&hellip;&hellip;&hellip;&hellip;&hellip;&hellip;&hellip;&hellip;&hellip;&hellip;&hellip;&hellip;&hellip;&hellip;&hellip;.</p>
+            </td>
+            <td width="60%" style="vertical-align: bottom; text-align: right; padding: 0;">
+                <p style="margin: 0;">timbro e firma del responsabile</p>
+                <p style="font-weight: bold; margin: 2px 0 0 0;">MARCO FANTINI SRL</p>
+            </td>
+        </tr>
+    </table>
+
+</div>
+
+<?php endif; ?>
+
+<!-- ============================================================
+     FINE BLOCCO EXTRA-UE
+     ============================================================ -->
 
 <?php if ( $this->get_footer() ) : ?>
 	<htmlpagefooter name="docFooter"><!-- required for mPDF engine -->
@@ -270,4 +448,3 @@
 <?php endif; ?>
 
 <?php do_action( 'wpo_wcpdf_after_document', $this->get_type(), $this->order ); ?>
-
