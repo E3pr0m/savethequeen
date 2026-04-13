@@ -120,9 +120,9 @@ function wpo_wcpdf_custom_styles ( $document_type, $document ) {
 
 
 // ============================================================
-// ROUTING TEMPLATE FATTURA EXTRA-UE | Edit by GiuliaP.
+// BONIFICO BANCARIO — solo paesi UE | Edit by GiuliaP.
 // ============================================================
- 
+
 function woodmart_get_eu_countries() {
     return [
         'AT','BE','BG','CY','CZ','DE','DK','EE','ES','FI',
@@ -130,35 +130,52 @@ function woodmart_get_eu_countries() {
         'NL','PL','PT','RO','SE','SI','SK'
     ];
 }
- 
-add_filter( 'wpo_wcpdf_template_path', 'woodmart_extraeu_invoice_template', 10, 3 );
-function woodmart_extraeu_invoice_template( $template_path, $document_type, $document ) {
- 
-    // Solo per le fatture
-    if ( $document_type !== 'invoice' ) {
-        return $template_path;
+
+add_filter( 'woocommerce_available_payment_gateways', 'woodmart_restrict_bacs_to_eu' );
+function woodmart_restrict_bacs_to_eu( $gateways ) {
+    if ( is_admin() || ! isset( $gateways['bacs'] ) ) {
+        return $gateways;
     }
- 
-    $order = $document->order;
-    if ( ! $order ) {
-        return $template_path;
-    }
- 
-    $billing_country = $order->get_billing_country();
- 
-    // Se il paese NON è nella lista UE → carica template extra-UE
-    if ( ! in_array( $billing_country, woodmart_get_eu_countries(), true ) ) {
-        $extraeu_template = WP_PLUGIN_DIR . '/woocommerce-pdf-invoices-packing-slips/templates/Simple/invoice-extraeu.php';
-        if ( file_exists( $extraeu_template ) ) {
-            return $extraeu_template;
+
+    $billing_country = '';
+
+    // 1. post_data serializzato — come arriva nell'AJAX woocommerce_update_order_review
+    //    (il checkout classico invia i campi del form come stringa dentro post_data).
+    if ( ! empty( $_POST['post_data'] ) ) {
+        parse_str( wp_unslash( $_POST['post_data'] ), $post_fields );
+        if ( ! empty( $post_fields['billing_country'] ) ) {
+            $billing_country = sanitize_text_field( $post_fields['billing_country'] );
         }
     }
- 
-    return $template_path;
+
+    // 2. billing_country come campo POST diretto (alcune configurazioni AJAX).
+    if ( empty( $billing_country ) && ! empty( $_POST['billing_country'] ) ) {
+        $billing_country = sanitize_text_field( wp_unslash( $_POST['billing_country'] ) );
+    }
+
+    // 3. Sessione WooCommerce — utente registrato o form già compilato in precedenza.
+    if ( empty( $billing_country ) && WC()->customer && WC()->customer->get_billing_country() ) {
+        $billing_country = WC()->customer->get_billing_country();
+    }
+
+    // 4. Posizione default WooCommerce — include geolocalizzazione IP se attiva
+    //    in WooCommerce → Impostazioni → Generale → "Posizione predefinita cliente".
+    if ( empty( $billing_country ) ) {
+        $location        = wc_get_customer_default_location();
+        $billing_country = $location['country'] ?? '';
+    }
+
+    if ( ! empty( $billing_country ) && ! in_array( $billing_country, woodmart_get_eu_countries(), true ) ) {
+        unset( $gateways['bacs'] );
+    }
+
+    return $gateways;
 }
+
 // ============================================================
-// FINE ROUTING TEMPLATE FATTURA EXTRA-UE
+// FINE BONIFICO BANCARIO — solo paesi UE
 // ============================================================
- 
+
+
 
 

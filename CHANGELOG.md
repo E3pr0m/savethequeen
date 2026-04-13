@@ -1,6 +1,54 @@
-# Changelog — invoice.php
+# Changelog — invoice.php / functions.php
 
-Tutte le modifiche sono state apportate rispetto al file originale in `php di partenza/invoice.php`.
+Tutte le modifiche sono state apportate rispetto ai file originali in `php di partenza/`.
+
+---
+
+## [2026-04-13] — Edit by GiuliaP
+
+### Aggiunto (`functions.php`)
+- **Bonifico bancario — restrizione ai soli paesi UE**: filtro `woocommerce_available_payment_gateways`
+  che rimuove il gateway `bacs` quando il paese di fatturazione non è nell'elenco UE.
+  La detection del paese avviene su 4 livelli in cascata:
+  1. `$_POST['post_data']` (stringa serializzata inviata dall'AJAX `woocommerce_update_order_review`
+     del checkout classico — fonte più affidabile durante l'aggiornamento live del form).
+  2. `$_POST['billing_country']` diretto (alcune configurazioni AJAX alternative).
+  3. `WC()->customer->get_billing_country()` — sessione WooCommerce (utente registrato o
+     form già compilato in precedenza).
+  4. `wc_get_customer_default_location()` — posizione default WooCommerce; include la
+     geolocalizzazione IP se attiva in WooCommerce → Impostazioni → Generale → "Posizione
+     predefinita cliente". Senza geolocalizzazione restituisce il paese del negozio (IT).
+  Se nessun livello restituisce un paese, BACS rimane visibile (nessuna rimozione preventiva).
+- **`woodmart_get_eu_countries()`** spostata in cima al blocco BACS (era nel blocco routing
+  Extra-UE, ora rimosso); rimane l'unica definizione della lista dei 27 paesi UE nel file.
+
+### Aggiunto (`invoice.php`)
+- **Traduzione in inglese per ordini Extra-UE** — tutte le label statiche della fattura vengono ora mostrate in inglese quando il paese di fatturazione è fuori dall'Unione Europea, senza modifiche per gli ordini UE.
+
+  **Rilevamento anticipato:** il calcolo `$is_extraeu` è stato spostato in cima al template (prima di qualsiasi output HTML) tramite le variabili `$eu_countries_check` e `$billing_country_check`, così il flag è disponibile in ogni punto del template.
+
+  **Label tradotte con testo condizionale diretto:**
+  | Elemento | IT | EN |
+  |---|---|---|
+  | Intestazione indirizzo fatturazione | `Venduto a:` | `Sold to:` |
+  | Intestazione indirizzo spedizione | metodo WPO | `Ship to:` |
+  | Numero fattura | metodo WPO | `Invoice No.:` |
+  | Data fattura | metodo WPO | `Invoice Date:` |
+  | Scadenza | metodo WPO | `Due Date:` |
+  | Numero ordine | metodo WPO | `Order No.:` |
+  | Data ordine | metodo WPO | `Order Date:` |
+  | Metodo di pagamento | metodo WPO | `Payment Method:` |
+  | Codice prodotto (SKU) | metodo WPO | `Product Code:` |
+  | Composizione | `Composizione:` | `Composition:` |
+  | IVA nei totali | `IVA Inclusa` | `VAT Included` |
+
+  **Label tradotte via `add_filter` (stringhe generate da funzioni WPO/WooCommerce):**
+  - `wpo_wcpdf_simple_template_default_table_headers` — intestazioni colonne tabella prodotti: `Product`, `Quantity`, `Price`.
+  - `wpo_wcpdf_woocommerce_totals` — label righe totali: `Subtotal`, `Shipping`, `Total` (applicato sulle chiavi `cart_subtotal`, `subtotal`, `shipping`, `order_total`, `total`).
+
+  I filtri vengono registrati con priorità 20 solo se `$is_extraeu` è `true`, senza impatto sugli ordini UE.
+
+  **Pulizia:** il secondo blocco di calcolo `$is_extraeu` presente in fondo al template (nel blocco Extra-UE) è stato rimosso; la variabile `$billing_country` per la sezione dichiarazione di libera esportazione viene ora ricavata da `$billing_country_check` già calcolato in cima.
 
 ---
 

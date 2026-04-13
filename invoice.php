@@ -1,5 +1,52 @@
 <?php if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly ?>
 
+<?php
+// ============================================================
+// RILEVAMENTO EXTRA-UE — calcolato subito per usarlo ovunque
+// Edit by GiuliaP.
+// ============================================================
+$eu_countries_check = [
+    'AT','BE','BG','CY','CZ','DE','DK','EE','ES','FI',
+    'FR','GR','HR','HU','IE','IT','LT','LU','LV','MT',
+    'NL','PL','PT','RO','SE','SI','SK'
+];
+$billing_country_check = $this->order->get_billing_country();
+$is_extraeu = ! in_array( $billing_country_check, $eu_countries_check, true );
+
+// ---------------------------------------------------------------
+// Per ordini Extra-UE: traduce in inglese intestazioni tabella
+// prodotti e label dei totali tramite filtri WPO WCPDF.
+// Edit by GiuliaP.
+// ---------------------------------------------------------------
+if ( $is_extraeu ) {
+
+    add_filter( 'wpo_wcpdf_simple_template_default_table_headers', function( $headers ) {
+        return [
+            'product'  => 'Product',
+            'quantity' => 'Quantity',
+            'price'    => 'Price',
+        ];
+    }, 20 );
+
+    add_filter( 'wpo_wcpdf_woocommerce_totals', function( $totals ) {
+        $en_labels = [
+            'cart_subtotal' => 'Subtotal',
+            'subtotal'      => 'Subtotal',
+            'shipping'      => 'Shipping',
+            'order_total'   => 'Total',
+            'total'         => 'Total',
+        ];
+        foreach ( $totals as $key => &$total ) {
+            if ( isset( $en_labels[ $key ] ) ) {
+                $total['label'] = $en_labels[ $key ];
+            }
+        }
+        return $totals;
+    }, 20 );
+
+}
+?>
+
 <?php do_action( 'wpo_wcpdf_before_document', $this->get_type(), $this->order ); ?>
 
 <table class="head container">
@@ -44,7 +91,7 @@
 <table class="order-data-addresses">
 	<tr>
 		<td class="address billing-address">
-			<h3>Venduto a:</h3> <?php do_action( 'wpo_wcpdf_before_billing_address', $this->get_type(), $this->order ); ?>
+			<h3><?php echo $is_extraeu ? 'Sold to:' : 'Venduto a:'; ?></h3> <?php do_action( 'wpo_wcpdf_before_billing_address', $this->get_type(), $this->order ); ?>
 			<p><?php $this->billing_address(); ?></p>
 			<?php do_action( 'wpo_wcpdf_after_billing_address', $this->get_type(), $this->order ); ?>
 			<?php if ( isset( $this->settings['display_email'] ) ) : ?>
@@ -56,7 +103,7 @@
 		</td>
 		<td class="address shipping-address">
 			<?php if ( $this->show_shipping_address() ) : ?>
-				<h3><?php $this->shipping_address_title(); ?></h3>
+				<h3><?php echo $is_extraeu ? 'Ship to:' : ''; if ( ! $is_extraeu ) $this->shipping_address_title(); ?></h3>
 				<?php do_action( 'wpo_wcpdf_before_shipping_address', $this->get_type(), $this->order ); ?>
 				<p><?php $this->shipping_address(); ?></p>
 				<?php do_action( 'wpo_wcpdf_after_shipping_address', $this->get_type(), $this->order ); ?>
@@ -70,33 +117,33 @@
 				<?php do_action( 'wpo_wcpdf_before_order_data', $this->get_type(), $this->order ); ?>
 				<?php if ( isset( $this->settings['display_number'] ) ) : ?>
 					<tr class="invoice-number">
-						<th><?php $this->number_title(); ?></th>
+						<th><?php echo $is_extraeu ? 'Invoice No.:' : ''; if ( ! $is_extraeu ) $this->number_title(); ?></th>
 						<td><?php $this->number( $this->get_type() ); ?></td>
 					</tr>
 				<?php endif; ?>
 				<?php if ( isset( $this->settings['display_date'] ) ) : ?>
 					<tr class="invoice-date">
-						<th><?php $this->date_title(); ?></th>
+						<th><?php echo $is_extraeu ? 'Invoice Date:' : ''; if ( ! $is_extraeu ) $this->date_title(); ?></th>
 						<td><?php $this->date( $this->get_type() ); ?></td>
 					</tr>
 				<?php endif; ?>
 				<?php if ( $this->show_due_date() ) : ?>
 					<tr class="due-date">
-						<th><?php $this->due_date_title(); ?></th>
+						<th><?php echo $is_extraeu ? 'Due Date:' : ''; if ( ! $is_extraeu ) $this->due_date_title(); ?></th>
 						<td><?php $this->due_date(); ?></td>
 					</tr>
 				<?php endif; ?>
 				<tr class="order-number">
-					<th><?php $this->order_number_title(); ?></th>
+					<th><?php echo $is_extraeu ? 'Order No.:' : ''; if ( ! $is_extraeu ) $this->order_number_title(); ?></th>
 					<td><?php $this->order_number(); ?></td>
 				</tr>
 				<tr class="order-date">
-					<th><?php $this->order_date_title(); ?></th>
+					<th><?php echo $is_extraeu ? 'Order Date:' : ''; if ( ! $is_extraeu ) $this->order_date_title(); ?></th>
 					<td><?php $this->order_date(); ?></td>
 				</tr>
 				<?php if ( $this->get_payment_method() ) : ?>
 					<tr class="payment-method">
-						<th><?php $this->payment_method_title(); ?></th>
+						<th><?php echo $is_extraeu ? 'Payment Method:' : ''; if ( ! $is_extraeu ) $this->payment_method_title(); ?></th>
 						<td><?php $this->payment_method(); ?></td>
 					</tr>
 				<?php endif; ?>
@@ -125,7 +172,7 @@
 					<?php do_action( 'wpo_wcpdf_before_item_meta', $this->get_type(), $item, $this->order ); ?>
 					<div class="item-meta">
 						<?php if ( ! empty( $item['sku'] ) ) : ?>
-							<p class="sku"><span class="label"><?php $this->sku_title(); ?></span> <?php echo esc_attr( $item['sku'] ); ?></p>
+							<p class="sku"><span class="label"><?php echo $is_extraeu ? 'Product Code:' : ''; if ( ! $is_extraeu ) $this->sku_title(); ?></span> <?php echo esc_attr( $item['sku'] ); ?></p>
 						<?php endif; ?>
 
 						<?php
@@ -136,7 +183,8 @@
 							if ( $_product ) {
 								$composizione = $_product->get_attribute( 'composizione' );
 								if ( ! empty( $composizione ) ) {
-									echo '<p class="sku"><span class="label">Composizione:</span> ' . esc_html( $composizione ) . '</p>';
+									$comp_label = $is_extraeu ? 'Composition:' : 'Composizione:';
+									echo '<p class="sku"><span class="label">' . esc_html( $comp_label ) . '</span> ' . esc_html( $composizione ) . '</p>';
 								}
 								$hs_code = $_product->get_attribute( 'hs-code' );
 								if ( ! empty( $hs_code ) ) {
@@ -215,7 +263,7 @@
 								$tax_amount  = $cart_total * 0.18033;
 								if ( $tax_amount > 0 ) : ?>
 									<tr class="tax-custom-row">
-										<th class="description">IVA Inclusa</th>
+										<th class="description"><?php echo $is_extraeu ? 'VAT Included' : 'IVA Inclusa'; ?></th>
 										<td class="price"><span class="totals-price"><?php echo wc_price( $tax_amount ); ?></span></td>
 									</tr>
 								<?php endif;
@@ -238,19 +286,14 @@
 // BLOCCO EXTRA-UE — visibile solo per paesi fuori dalla UE
 // Edit by GiuliaP.
 // ============================================================
-$eu_countries = [
-    'AT','BE','BG','CY','CZ','DE','DK','EE','ES','FI',
-    'FR','GR','HR','HU','IE','IT','LT','LU','LV','MT',
-    'NL','PL','PT','RO','SE','SI','SK'
-];
-$billing_country = $this->order->get_billing_country();
-$is_extraeu = ! in_array( $billing_country, $eu_countries, true );
+// Nota: $is_extraeu è già calcolato in cima al template.
 ?>
 
 <?php if ( $is_extraeu ) : ?>
 
 <?php
 // Prepara i valori dinamici per la dichiarazione.
+$billing_country    = $billing_country_check; // riusa il valore già calcolato
 $all_countries      = WC()->countries->get_countries();
 $dest_country_name  = isset( $all_countries[ $billing_country ] )
                         ? $all_countries[ $billing_country ]
